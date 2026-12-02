@@ -21,10 +21,10 @@ import Testing
 
     @Test func saveCopiesImageAndKeepsExtension() throws {
         let store = CenterImageStore(directory: directory)
-        let saved = try store.save(from: try makeSource("Podey Malayalam.PNG"))
+        let saved = try store.save(from: try makeSource("Lock Art.PNG"))
         #expect(saved.lastPathComponent == "center-image.png")
         #expect(store.currentURL == saved)
-        #expect(try Data(contentsOf: saved) == Data("image-bytes-Podey Malayalam.PNG".utf8))
+        #expect(try Data(contentsOf: saved) == Data("image-bytes-Lock Art.PNG".utf8))
     }
 
     @Test func savingAgainReplacesPreviousImage() throws {
@@ -34,6 +34,17 @@ import Testing
         #expect(store.currentURL == second)
         let files = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("center-image") }
         #expect(files == ["center-image.jpg"])
+    }
+
+    @Test func aFailedReplacementKeepsTheCurrentImage() throws {
+        let store = CenterImageStore(directory: directory)
+        let first = try store.save(from: try makeSource("a.png"))
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("gone-\(UUID().uuidString).jpg")
+        #expect(throws: (any Error).self) { try store.save(from: missing) }
+        #expect(store.currentURL == first)
+        #expect(try Data(contentsOf: first) == Data("image-bytes-a.png".utf8))
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0 != "center-image.png" }
+        #expect(leftovers.isEmpty, "no half-copied files left behind: \(leftovers)")
     }
 
     @Test func unsupportedTypeIsRejected() throws {

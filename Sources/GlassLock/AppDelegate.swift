@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.insertItem("Install iPhone Shortcut…", action: #selector(installShortcut), target: self)
         menu.insertItem("Reset Secret…", action: #selector(resetSecret), target: self)
         menu.insertItem("Lock Screen Image…", action: #selector(chooseCenterImage), target: self)
-        menu.insertItem("Use PODEY Text", action: #selector(useBannerText), target: self)
+        menu.insertItem("Remove Lock Screen Image", action: #selector(removeCenterImage), target: self)
         startRelay()
         controller.start()
         if options.lockOnLaunch {
@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func useBannerText() {
+    @objc private func removeCenterImage() {
         try? CenterImageStore(directory: AppPaths.supportDirectory).clear()
         Log.write("lock screen image cleared")
     }

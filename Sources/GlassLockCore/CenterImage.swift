@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// The optional picture shown in the middle of the lock screen (instead of the PODEY text).
+/// The optional picture shown in the middle of the lock screen.
 public struct CenterImageStore {
     public enum StoreError: Error, Equatable {
         case unsupportedType(String)
@@ -24,16 +24,25 @@ public struct CenterImageStore {
     }
 
     /// Copies the image in, replacing any previous one. The extension is kept (lowercased).
+    /// The new file is copied in under a temporary name first, so if the copy fails the
+    /// current image is left exactly as it was.
     @discardableResult
     public func save(from source: URL) throws -> URL {
         let ext = source.pathExtension.lowercased()
         guard Self.supportedExtensions.contains(ext) else {
             throw StoreError.unsupportedType(ext)
         }
-        try clear()
         try ensurePrivateDirectory(directory)
+        let incoming = directory.appendingPathComponent(".incoming-\(UUID().uuidString).\(ext)")
+        do {
+            try FileManager.default.copyItem(at: source, to: incoming)
+        } catch {
+            try? FileManager.default.removeItem(at: incoming)
+            throw error
+        }
+        try clear()
         let destination = directory.appendingPathComponent("\(Self.baseName).\(ext)")
-        try FileManager.default.copyItem(at: source, to: destination)
+        try FileManager.default.moveItem(at: incoming, to: destination)
         return destination
     }
 

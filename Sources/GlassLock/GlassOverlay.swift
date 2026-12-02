@@ -14,8 +14,6 @@ final class ShieldWindow: NSWindow {
 final class GlassOverlay {
     /// Darkening over the blur. Raise it if text under the overlay is readable.
     static let tintAlpha: CGFloat = 0.35
-    /// Shown large in the middle of every locked screen.
-    static let bannerText = "PODEY"
     /// Lifts the centrepiece by this fraction of the screen height, so it sits midway
     /// between the clock and the account details.
     static let centerpieceLift: CGFloat = 0.05
@@ -162,14 +160,11 @@ final class GlassOverlay {
         return window
     }
 
-    /// The user's chosen image centred on the screen, or the PODEY text if none is set.
+    /// The user's chosen image centred on the screen. With none chosen, the middle stays clear glass.
     static func addCenterpiece(to view: NSView, screenSize: CGSize) {
-        if let url = CenterImageStore(directory: AppPaths.supportDirectory).currentURL,
-           let image = NSImage(contentsOf: url) {
-            addImage(image, to: view, screenSize: screenSize)
-        } else {
-            addBanner(to: view, screenSize: screenSize)
-        }
+        guard let url = CenterImageStore(directory: AppPaths.supportDirectory).currentURL,
+              let image = NSImage(contentsOf: url) else { return }
+        addImage(image, to: view, screenSize: screenSize)
     }
 
     private static func addImage(_ image: NSImage, to view: NSView, screenSize: CGSize) {
@@ -186,31 +181,6 @@ final class GlassOverlay {
             imageView.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -screenSize.height * centerpieceLift),
             imageView.widthAnchor.constraint(equalToConstant: size.width),
             imageView.heightAnchor.constraint(equalToConstant: size.height),
-        ])
-    }
-
-    /// Big rounded "PODEY" centred on the screen, sized to the screen width.
-    private static func addBanner(to view: NSView, screenSize: CGSize) {
-        let size = min(160, max(64, screenSize.width * 0.1))
-        var font = NSFont.systemFont(ofSize: size, weight: .black)
-        if let rounded = font.fontDescriptor.withDesign(.rounded) {
-            font = NSFont(descriptor: rounded, size: size) ?? font
-        }
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
-        shadow.shadowBlurRadius = 18
-        shadow.shadowOffset = NSSize(width: 0, height: -2)
-        let banner = NSTextField(labelWithAttributedString: NSAttributedString(string: bannerText, attributes: [
-            .font: font,
-            .foregroundColor: NSColor.white.withAlphaComponent(0.92),
-            .kern: size * 0.08,
-            .shadow: shadow,
-        ]))
-        banner.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(banner)
-        NSLayoutConstraint.activate([
-            banner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            banner.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -screenSize.height * centerpieceLift),
         ])
     }
 
